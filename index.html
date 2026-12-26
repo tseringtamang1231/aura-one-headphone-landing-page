@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="AURA ONE — an immersive 3D headphone showcase with scroll-driven animation." />
   <title>AURA ONE — Sound, Sculpted</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMwNzA4MGQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2M4Y2ZmIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9IjAuOSIvPjxwYXRoIGQ9Ik0zMiAxNCA0OSA0OWgtOC40bC0zLjctOC40SDIzLjFMMTkuNCA0OUgxMUwyOCAxNGg0Wm0tMy4zIDIwLjZoNi42TDMyIDI2LjVsLTMuMyA4LjFaIiBmaWxsPSIjZjNmNGY4Ii8+PC9zdmc+" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -182,6 +183,65 @@
       transition: border-color 0.3s, background 0.3s, color 0.3s;
     }
     .hud-cta:hover { border-color: var(--accent); background: var(--accent); color: #07080d; }
+
+    /* 6g-style sound toggle with live spectrum wave */
+    .corner-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .sound {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px 8px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 100px;
+      background: rgba(10, 12, 19, 0.78);
+      backdrop-filter: blur(18px);
+      color: var(--fg);
+      cursor: pointer;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: border-color 0.3s, background 0.3s;
+    }
+    .sound:hover { border-color: var(--accent); }
+    .sound .wave { width: 40px; height: 16px; display: block; overflow: visible; }
+    .sound .wave path {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+    }
+    .sound .sound-label {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .sound.is-off .wave path { stroke: rgba(255, 255, 255, 0.32); }
+    .sound.is-off .sound-label { color: var(--muted); }
+    .sound-hint {
+      position: fixed;
+      bottom: 104px; left: 5vw;
+      z-index: 24;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 100px;
+      background: rgba(10, 12, 19, 0.7);
+      backdrop-filter: blur(12px);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+    .sound-hint.show { opacity: 1; transform: translateY(0); }
 
     .corner-ui {
       position: fixed;
@@ -745,6 +805,7 @@
       .hud { padding: 20px 6vw; }
       .section-index #sectionName { display: none; }
       .corner-ui { bottom: 20px; left: 6vw; right: 6vw; }
+      .sound-hint { bottom: 96px; left: 6vw; }
       .section { min-height: 105vh; padding: 15vh 6vw 18vh; }
       h1 { font-size: clamp(2.9rem, 15vw, 5rem); }
       .stats { gap: 20px; }
@@ -800,8 +861,16 @@
     <button class="hud-cta" id="openModalTop">Pre-order</button>
   </header>
 
+  <div class="sound-hint" id="soundHint" aria-hidden="true">Click to enable sound</div>
+
   <div class="corner-ui">
-    <div class="section-index"><strong id="sectionNum">01</strong><span class="dash"></span><span>∞</span><span id="sectionName" style="margin-left:8px">INTRO</span></div>
+    <div class="corner-left">
+      <button class="sound is-off" id="soundToggle" type="button" aria-pressed="false" aria-label="Toggle ambient sound">
+        <svg class="wave" viewBox="0 0 40 16" aria-hidden="true"><path id="soundWave" d="M2 8L38 8" /></svg>
+        <span class="sound-label">Sound off</span>
+      </button>
+      <div class="section-index"><strong id="sectionNum">01</strong><span class="dash"></span><span>∞</span><span id="sectionName" style="margin-left:8px">INTRO</span></div>
+    </div>
     <div class="swatch-dock" id="swatchDock" role="group" aria-label="Finish selector">
       <span class="dock-label">Finish</span>
       <button class="dock-swatch active" data-colorway="obsidian" aria-label="Obsidian finish" aria-pressed="true"><i class="chip" style="--chip:#1d212b"></i><span>Obsidian</span></button>
@@ -1006,6 +1075,13 @@
     const isMobile = window.matchMedia('(max-width: 900px)').matches;
     const finePointer = window.matchMedia('(pointer: fine)').matches;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Ambient sound state (declared early so UI handlers can reference it safely)
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audio = null;
+    let soundOn = !reducedMotion;      // like 6g-studio: ready to play, unlocked on first interaction
+    let soundPlaying = false;
+    let soundAvailable = !!AudioCtx;
 
     /* ============================================================
        1. SCENE, RENDERER, LIGHTS, ENVIRONMENT
@@ -1683,6 +1759,7 @@
         btn.classList.toggle('active', on);
         if (btn.hasAttribute('aria-pressed')) btn.setAttribute('aria-pressed', String(on));
       });
+      soundClick();
     }
     setColorway('obsidian');
     document.addEventListener('click', (e) => {
@@ -2104,6 +2181,7 @@
     const sectionNum = document.getElementById('sectionNum');
     const sectionName = document.getElementById('sectionName');
     const navLinks = Array.from(document.querySelectorAll('[data-nav]'));
+    let lastSectionIdx = -1;
 
     function updateHUD() {
       progressBar.style.width = `${(progress / (KEYFRAMES.length - 1)) * 100}%`;
@@ -2111,11 +2189,15 @@
       sectionNum.textContent = String(idx + 1).padStart(2, '0');
       sectionName.textContent = SECTION_NAMES[idx];
       navLinks.forEach(a => a.classList.toggle('active', Number(a.dataset.nav) === idx));
+      if (idx !== lastSectionIdx) {
+        if (lastSectionIdx >= 0) soundWhoosh();
+        lastSectionIdx = idx;
+      }
     }
 
     const modal = document.getElementById('modal');
-    const openModal = () => modal.classList.add('open');
-    const closeModal = () => modal.classList.remove('open');
+    const openModal = () => { modal.classList.add('open'); soundClick(); };
+    const closeModal = () => { modal.classList.remove('open'); soundClick(); };
     document.addEventListener('click', (e) => {
       if (e.target.closest('#openModalTop, [data-open-modal]')) openModal();
     });
@@ -2158,13 +2240,337 @@
     }
 
     /* ============================================================
+       7B. AMBIENT SOUND ENGINE (6g-studio inspired, fully procedural)
+       Warm evolving studio pad + soft room air + subtle UI tones,
+       unlocked by user gesture, with a live 15-bar spectrum wave.
+       ============================================================ */
+    const soundBtn = document.getElementById('soundToggle');
+    const soundLabel = soundBtn.querySelector('.sound-label');
+    const soundWave = document.getElementById('soundWave');
+    const soundHint = document.getElementById('soundHint');
+    const SOUND_BARS = 15;
+    const soundLevels = new Array(SOUND_BARS).fill(0);
+    let hintTimer = null;
+    let lastHoverSfx = 0;
+    let lastWhoosh = 0;
+    let waveWait = 0;
+
+    function ensureAudio() {
+      if (audio || !soundAvailable) return audio;
+      try {
+        const ctx = new AudioCtx({ latencyHint: 'playback' });
+        const master = ctx.createGain(); master.gain.value = 0;
+        const music = ctx.createGain(); music.gain.value = 0;
+        const sfx = ctx.createGain(); sfx.gain.value = 0.7;
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 64;
+        analyser.smoothingTimeConstant = 0.55;
+        const bins = new Uint8Array(analyser.frequencyBinCount);
+        music.connect(master);
+        sfx.connect(master);
+        master.connect(analyser).connect(ctx.destination);
+
+        // Lowpass pad bus with slow filter sweep
+        const padFilter = ctx.createBiquadFilter();
+        padFilter.type = 'lowpass';
+        padFilter.frequency.value = 620;
+        padFilter.Q.value = 0.7;
+        const padLevel = ctx.createGain(); padLevel.gain.value = 0.35;   // keep drone behind the song
+        padFilter.connect(padLevel).connect(music);
+        const sweep = ctx.createOscillator();
+        const sweepAmt = ctx.createGain();
+        sweep.frequency.value = 0.055;
+        sweepAmt.gain.value = 240;
+        sweep.connect(sweepAmt).connect(padFilter.frequency);
+        sweep.start();
+
+        // Dmaj9 studio drone: detuned sines + triangles with slow breathing LFOs
+        [73.42, 110.0, 146.83, 164.81, 220.0, 277.18].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const base = (i < 2 ? 0.11 : 0.048) / (1 + i * 0.12);
+          osc.type = i % 2 ? 'triangle' : 'sine';
+          osc.frequency.value = freq;
+          osc.detune.value = (i % 2 ? 4 : -4) * (i + 1) * 0.5;
+          gain.gain.value = base;
+          const breath = ctx.createOscillator();
+          const breathAmt = ctx.createGain();
+          breath.frequency.value = 0.04 + i * 0.017;
+          breathAmt.gain.value = base * 0.45;
+          breath.connect(breathAmt).connect(gain.gain);
+          breath.start();
+          osc.connect(gain);
+          if (ctx.createStereoPanner) {
+            const pan = ctx.createStereoPanner();
+            pan.pan.value = ((i % 3) - 1) * 0.45;
+            gain.connect(pan).connect(padFilter);
+          } else gain.connect(padFilter);
+          osc.start();
+        });
+
+        // Pink-ish filtered noise for soft studio air
+        const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < data.length; i++) {
+          last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04;
+          data[i] = last * 3.5;
+        }
+        const air = ctx.createBufferSource();
+        air.buffer = noiseBuf; air.loop = true;
+        const airFilter = ctx.createBiquadFilter();
+        airFilter.type = 'bandpass'; airFilter.frequency.value = 520; airFilter.Q.value = 0.6;
+        const airGain = ctx.createGain(); airGain.gain.value = 0.16;
+        air.connect(airFilter).connect(airGain).connect(music);
+        air.start();
+
+        audio = { ctx, master, music, sfx, analyser, bins };
+        return audio;
+      } catch {
+        soundAvailable = false;
+        soundHint.classList.remove('show');
+        soundBtn.style.display = 'none';
+        return null;
+      }
+    }
+
+    function soundNote(freq, when, dur, vol, type = 'sine', pan = 0) {
+      if (!audio) return null;
+      const c = audio.ctx;
+      const t = when ?? c.currentTime;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g);
+      if (c.createStereoPanner) {
+        const p = c.createStereoPanner(); p.pan.value = pan;
+        g.connect(p).connect(audio.sfx);
+      } else g.connect(audio.sfx);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+      return osc;
+    }
+
+    function soundChirp(on) {
+      if (!audio) return;
+      const t = audio.ctx.currentTime;
+      if (on) [369.99, 554.37, 739.99].forEach((f, i) => soundNote(f, t + i * 0.06, 0.32, 0.04, 'triangle', (i - 1) * 0.3));
+      else {
+        const o = soundNote(739.99, t, 0.6, 0.045, 'triangle');
+        if (o) o.frequency.exponentialRampToValueAtTime(92.5, t + 0.55);
+      }
+    }
+
+    function soundClick() {
+      if (!soundPlaying || !audio) return;
+      const t = audio.ctx.currentTime;
+      soundNote(739.99, t, 0.18, 0.032, 'triangle');
+      soundNote(1108.73, t + 0.03, 0.2, 0.016, 'sine');
+    }
+
+    function soundHover() {
+      if (!soundPlaying || !audio) return;
+      const t = audio.ctx.currentTime;
+      if (t - lastHoverSfx < 0.05) return;
+      lastHoverSfx = t;
+      soundNote(1479.98, t, 0.07, 0.011, 'sine');
+    }
+
+    function soundWhoosh() {
+      if (!soundPlaying || !audio) return;
+      const t = audio.ctx.currentTime;
+      if (t - lastWhoosh < 0.5) return;
+      lastWhoosh = t;
+      const c = audio.ctx;
+      const len = Math.floor(c.sampleRate * 0.35);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(); src.buffer = buf;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+      f.frequency.setValueAtTime(320, t);
+      f.frequency.exponentialRampToValueAtTime(1800, t + 0.35);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.03, t + 0.14);
+      g.gain.linearRampToValueAtTime(0.0001, t + 0.35);
+      src.connect(f).connect(g).connect(audio.sfx);
+      src.start(t);
+    }
+
+    // Original song loop: soft chords, bass, melody and light beat (D major)
+    const SONG_STEP = 60 / 84 / 2;   // eighth note at 84 BPM
+    const SONG_CHORDS = [
+      { bass: 73.42, notes: [293.66, 369.99, 440.00, 554.37] },  // Dmaj7
+      { bass: 61.74, notes: [246.94, 293.66, 369.99, 440.00] },  // Bm7
+      { bass: 98.00, notes: [246.94, 293.66, 369.99, 392.00] },  // Gmaj7
+      { bass: 110.0, notes: [277.18, 329.63, 392.00, 440.00] }   // A7
+    ];
+    const SONG_MELODY = [        // one row per bar, 0 = rest
+      [739.99, 0, 880.00, 0, 1108.73, 0, 880.00, 0],
+      [987.77, 0, 0, 880.00, 739.99, 0, 0, 0],
+      [783.99, 0, 987.77, 0, 1174.66, 0, 987.77, 880.00],
+      [880.00, 0, 0, 0, 659.25, 0, 0, 0]
+    ];
+    let songTimer = null, songNext = 0, songPos = 0;
+
+    function songVoice(freq, t, dur, vol, type, endFreq) {
+      const c = audio.ctx;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g).connect(audio.music);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    }
+
+    function scheduleSong() {
+      const now = audio.ctx.currentTime;
+      if (songNext < now) songNext = now + 0.05;
+      while (songNext < now + 1.2) {
+        const bar = Math.floor(songPos / 8) % 4, step = songPos % 8, t = songNext;
+        const chord = SONG_CHORDS[bar];
+        if (step === 0) chord.notes.forEach((f, i) => songVoice(f, t + i * 0.03, SONG_STEP * 7.5, 0.045, 'triangle'));
+        if (step === 0 || step === 5) songVoice(chord.bass, t, SONG_STEP * 2.5, 0.16, 'sine');
+        if (step === 0 || step === 4) songVoice(120, t, 0.18, 0.18, 'sine', 45);   // kick
+        if (step % 2 === 1) songVoice(7000, t, 0.035, 0.008, 'square');            // tick
+        const note = SONG_MELODY[bar][step];
+        if (note) {
+          songVoice(note, t, SONG_STEP * 2.4, 0.07, 'sine');
+          songVoice(note, t + SONG_STEP * 1.5, SONG_STEP * 2, 0.018, 'sine');      // echo
+        }
+        songNext += SONG_STEP;
+        songPos++;
+      }
+    }
+
+    function startSong() {
+      if (songTimer || !audio) return;
+      songPos = 0;
+      songNext = 0;
+      scheduleSong();
+      songTimer = setInterval(scheduleSong, 200);
+    }
+
+    function stopSong() {
+      clearInterval(songTimer);
+      songTimer = null;
+    }
+
+    const getAudible = () => soundOn && soundAvailable && soundPlaying;
+
+    function renderSoundButton() {
+      const audible = getAudible();
+      soundBtn.classList.toggle('is-off', !audible);
+      soundBtn.setAttribute('aria-pressed', String(audible));
+      soundLabel.textContent = audible ? 'Sound on' : 'Sound off';
+    }
+
+    async function startSound(withChirp = true) {
+      if (!soundAvailable || soundPlaying) return;
+      const a = ensureAudio();
+      if (!a) return;
+      soundPlaying = true;
+      try { await a.ctx.resume(); }
+      catch { soundPlaying = false; renderSoundButton(); return; }
+      if (!soundPlaying) return;
+      const t = a.ctx.currentTime;
+      a.master.gain.cancelScheduledValues(t);
+      a.master.gain.setValueAtTime(a.master.gain.value, t);
+      a.master.gain.setTargetAtTime(1, t, 0.08);
+      a.music.gain.cancelScheduledValues(t);
+      a.music.gain.setValueAtTime(a.music.gain.value, t);
+      a.music.gain.setTargetAtTime(0.55, t, 0.45);
+      soundHint.classList.remove('show');
+      clearTimeout(hintTimer);
+      renderSoundButton();
+      startSong();
+      if (withChirp) soundChirp(true);
+    }
+
+    function stopSound() {
+      if (!soundPlaying || !audio) return;
+      const t = audio.ctx.currentTime;
+      audio.music.gain.cancelScheduledValues(t);
+      audio.music.gain.setValueAtTime(audio.music.gain.value, t);
+      audio.music.gain.setTargetAtTime(0, t + 0.25, 0.14);
+      audio.master.gain.cancelScheduledValues(t);
+      audio.master.gain.setValueAtTime(audio.master.gain.value, t);
+      audio.master.gain.setTargetAtTime(0, t + 0.55, 0.14);
+      soundChirp(false);
+      stopSong();
+      soundPlaying = false;
+      renderSoundButton();
+    }
+
+    function toggleSound() {
+      if (!soundAvailable) return;
+      const audible = getAudible();
+      soundOn = !audible;
+      if (soundOn) startSound(true);
+      else stopSound();
+    }
+
+    function showSoundHint() {
+      if (soundAvailable && soundOn && !soundPlaying) {
+        soundHint.classList.add('show');
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => soundHint.classList.remove('show'), 6500);
+      }
+    }
+
+    soundBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    soundBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
+    // 6g-style: first click anywhere unlocks the ambience
+    document.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#soundToggle')) return;
+      if (soundOn && !soundPlaying) startSound(true);
+    }, { passive: true });
+    document.addEventListener('mouseover', (e) => {
+      if (e.target.closest('a, button, .dock-swatch, .colorway-btn')) soundHover();
+    }, { passive: true });
+    renderSoundButton();
+
+    function updateSoundWave(dt, t) {
+      waveWait -= dt;
+      if (waveWait > 0) return;
+      waveWait = 1 / 30;
+      const audible = getAudible();
+      if (audible && audio) audio.analyser.getByteFrequencyData(audio.bins);
+      let d = '';
+      for (let i = 0; i < SOUND_BARS; i++) {
+        const x = 2 + i * (36 / (SOUND_BARS - 1));
+        const idle = reducedMotion ? 0 : Math.sin(t * 2.6 - i * 0.55) * 0.6 + Math.sin(t * 1.4 - i * 0.3) * 0.4;
+        const bin = audible ? audio.bins[Math.min(audio.bins.length - 1, i + 1)] / 255 : 0;
+        const target = audible ? 0.22 + Math.max(0, idle) * 0.28 + bin * 0.85 : 0.06;
+        soundLevels[i] += (target - soundLevels[i]) * 0.28;
+        const half = Math.max(0.45, soundLevels[i] * 6.4);
+        d += `M${x.toFixed(1)} ${(8 - half).toFixed(1)}L${x.toFixed(1)} ${(8 + half).toFixed(1)}`;
+      }
+      if (soundWave.getAttribute('d') !== d) soundWave.setAttribute('d', d);
+    }
+
+    /* ============================================================
        8. MAIN RAF LOOP
        ============================================================ */
     const damp = reducedMotion ? 1 : 0.085;
     const root = document.documentElement;
 
+    let lastFrameMs = 0;
+
     function animate(timeMs) {
       const t = timeMs * 0.001;
+      const dt = Math.min(0.05, Math.max(0, (timeMs - lastFrameMs) * 0.001));
+      lastFrameMs = timeMs;
       scroll.update();
       syncScroll();
       progress = computeProgress();
@@ -2228,6 +2634,7 @@
       updateGallery(t);
       updateHotspots();
       updateHUD();
+      updateSoundWave(dt, t);
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
